@@ -1,0 +1,35 @@
+name: Bug report
+description: Something isn't working as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From the page footer or /version.json, e.g. v1.0.0 · build 42 · 1a2b3c4
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - County pages
+        - Provider portal (phone)
+        - Homeowner page
+        - Letters / PDF
+        - Texts / email
+        - Parcel import
+        - Installation / upgrade
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove any personal information first.
