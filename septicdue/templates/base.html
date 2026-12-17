@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Septicdue{% endblock %} · {{ jurisdiction.name }}</title>
+  <meta name="description" content="Septic maintenance tracking for {{ jurisdiction.full_name }}.">
+  <meta name="theme-color" content="#1f4d3a">
+  <link rel="icon" href="{% static 'septicdue/img/logo.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'septicdue/icons/icon-192.png' %}">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="stylesheet" href="{% static 'septicdue/css/app.css' %}">
+  <script src="{% static 'septicdue/js/app.js' %}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-sw="{% url 'service_worker' %}">
+  <a class="skip-link" href="#content">Skip to content</a>
+  {% block body %}{% endblock %}
+</body>
+</html>

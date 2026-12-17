@@ -1,0 +1,28 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Letters{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Mail merge</div><h1>Letter batches</h1></div><div class="actions"><a class="btn primary" href="{% url 'compliance:queue' %}">{% icon "queue" %}Write from the queue</a></div></div>
+<div class="card flush">
+  {% if page.object_list %}
+  <table class="data">
+    <thead><tr><th>Batch</th><th>Written</th><th>By</th><th class="right">Letters</th><th>Mailed</th><th></th></tr></thead>
+    <tbody>
+    {% for batch in page %}
+    <tr>
+      <td><a class="row-link" href="{{ batch.get_absolute_url }}">Batch {{ batch.pk }}</a></td>
+      <td>{{ batch.created_at|date:"M j, Y g:i a" }}</td>
+      <td>{{ batch.created_by.display_name|default:"Scheduled job" }}</td>
+      <td class="right num">{{ batch.count }}</td>
+      <td>{% if batch.mailed_on %}<span class="badge ok">{% icon "check" %}{{ batch.mailed_on|date:"M j" }}</span>{% else %}<span class="badge warn">Not yet</span>{% endif %}</td>
+      <td class="right"><a class="btn small" href="{% url 'compliance:batch_pdf' batch.pk %}" target="_blank" rel="noopener">{% icon "printer" %}PDF</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% include "includes/pagination.html" %}
+  {% else %}
+  <div class="empty">{% icon "mail" %}No letters yet. Write them from the <a href="{% url 'compliance:queue' %}">overdue queue</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

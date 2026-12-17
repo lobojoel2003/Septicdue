@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static septicdue %}
+{% block body_class %}county{% endblock %}
+{% block body %}
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <img src="{% static 'septicdue/img/logo.svg' %}" alt="" width="36" height="36">
+      <span><strong>Septicdue</strong><small>{{ jurisdiction.name }}</small></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="{% url 'dashboard' %}" {% nav_current "/dashboard/" %}>{% icon "dashboard" %}Dashboard</a>
+      <a href="{% url 'compliance:queue' %}" {% nav_current "/queue/" %}>{% icon "queue" %}Overdue queue{% if nav_overdue %}<span class="count hot">{{ nav_overdue }}</span>{% endif %}</a>
+      <a href="{% url 'registry:system_list' %}" {% nav_current "/systems/" %}>{% icon "home" %}Systems</a>
+      <a href="{% url 'service:report_list' %}" {% nav_current "/reports/" %}>{% icon "clipboard" %}Provider reports{% if nav_review %}<span class="count">{{ nav_review }}</span>{% endif %}</a>
+      <a href="{% url 'compliance:batch_list' %}" {% nav_current "/queue/letters/" %}>{% icon "mail" %}Letters</a>
+      <a href="{% url 'notify:log' %}" {% nav_current "/messages/" %}>{% icon "message" %}Texts &amp; email</a>
+      <span class="nav-label">Setup</span>
+      <a href="{% url 'imports:parcels' %}" {% nav_current "/imports/" %}>{% icon "upload" %}Import parcels</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% icon "settings" %}Administration</a>{% endif %}
+    </nav>
+    <div class="sidebar-foot">
+      {{ user.display_name }} ·
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike" type="submit">Sign out</button></form>
+      <span class="build" title="{{ build.full_version }}">{{ build.label }}</span>
+    </div>
+  </aside>
+  <main class="main" id="content">
+    {% include "includes/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

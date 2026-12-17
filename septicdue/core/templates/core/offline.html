@@ -1,0 +1,14 @@
+{% extends "layouts/public.html" %}
+{% load septicdue %}
+{% block title %}Offline{% endblock %}
+{% block head_action %}{% endblock %}
+{% block content %}
+<div class="narrow center">
+  <div class="card">
+    <div class="done-mark">{% icon "cloud-off" %}</div>
+    <h1>You're offline</h1>
+    <p class="muted">This page isn't saved on your phone yet. Reports you submit while offline are kept on the phone and sent automatically when you have signal again.</p>
+    <a class="btn" href="/provider/">Back to the portal</a>
+  </div>
+</div>
+{% endblock %}

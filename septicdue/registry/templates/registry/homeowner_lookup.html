@@ -1,0 +1,18 @@
+{% extends "layouts/public.html" %}
+{% load septicdue %}
+{% block title %}Look up your septic schedule{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="card">
+    <h1>Look up your septic schedule</h1>
+    <p class="muted">Use the permit number from your letter or permit, and the ZIP code of the property.</p>
+    {% if error %}<div class="callout alert" role="alert">{{ error }}</div>{% endif %}
+    <form method="get">
+      <div class="field"><label for="permit">Permit number</label><input id="permit" name="permit" type="text" value="{{ permit }}" autocomplete="off" required></div>
+      <div class="field"><label for="zip">Property ZIP code</label><input id="zip" name="zip" type="text" inputmode="numeric" value="{{ zip }}" autocomplete="postal-code" required></div>
+      <button class="btn primary big" type="submit">{% icon "search" %}Show my schedule</button>
+    </form>
+  </div>
+  <p class="center small muted">Have a letter with a QR code? Scan it with your phone's camera to go straight to your page.</p>
+</div>
+{% endblock %}

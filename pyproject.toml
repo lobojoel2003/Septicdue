@@ -1,0 +1,110 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "septicdue"
+dynamic = ["version"]
+description = "Septic maintenance tracking a county can run itself: registry, schedules, provider reports and homeowner reminders."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "Septicdue contributors" }]
+keywords = ["septic", "onsite wastewater", "public health", "django", "county", "compliance"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 6.1",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "Django>=6.1,<6.2",
+    "psycopg[binary]>=3.3,<4",
+    "dj-database-url>=3.1,<4",
+    "Pillow>=12,<14",
+    "reportlab>=5.1,<6",
+    "whitenoise>=6.12,<7",
+    "gunicorn>=27,<28",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+    "pytest-django>=4.14",
+    "pytest-cov>=7",
+    "ruff>=0.17",
+    "build>=1.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/lobojoel2003/Septicdue"
+Issues = "https://github.com/lobojoel2003/Septicdue/issues"
+Changelog = "https://github.com/lobojoel2003/Septicdue/blob/main/CHANGELOG.md"
+
+[project.scripts]
+septicdue = "septicdue.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "septicdue.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["septicdue*"]
+
+[tool.setuptools.package-data]
+"*" = [
+    "templates/**/*",
+    "static/**/*",
+    "fixtures/*",
+    "locale/**/*",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "septicdue.settings_test"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+source = ["septicdue"]
+branch = true
+omit = ["*/migrations/*", "septicdue/asgi.py", "septicdue/wsgi.py", "septicdue/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM", "RUF"]
+ignore = [
+    "S101",   # assert in tests
+    "S308",   # mark_safe is used deliberately on escaped output
+    "RUF012", # Django class attributes
+    "RUF001", # typographic dashes and signs in user-facing text are intentional
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S107", "S311"]
+"septicdue/core/management/commands/seed_demo.py" = ["S311"]
+"septicdue/settings*.py" = ["S105"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["septicdue"]

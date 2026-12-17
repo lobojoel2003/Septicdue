@@ -1,0 +1,8 @@
+<div class="check-field">
+  {{ field }}
+  <div>
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if field.help_text %}<div class="help muted small">{{ field.help_text }}</div>{% endif %}
+    {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </div>
+</div>

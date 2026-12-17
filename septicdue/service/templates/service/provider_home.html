@@ -1,0 +1,47 @@
+{% extends "layouts/provider.html" %}
+{% load septicdue %}
+{% block title %}Provider portal{% endblock %}
+{% block content %}
+<h1>Report a visit</h1>
+<form method="get" role="search" class="field">
+  <div class="searchbox">{% icon "search" %}<input type="search" name="q" value="{{ q }}" placeholder="Permit number, address or parcel" aria-label="Find a system" autofocus enterkeyhint="search"></div>
+</form>
+{% if q %}
+  {% if results %}
+  <ul class="result-list" aria-label="Matching systems">
+    {% for system in results %}
+    <li><a class="result" href="{% url 'provider:visit_new' system.pk %}">
+      <span class="grow"><strong>{{ system.property.street_address }}</strong><span class="muted small">{{ system.property.city }} · {{ system.permit_number }} · {{ system.system_type.name }}</span></span>
+      {% with req=system.next_requirement %}{% if req %}{% due_badge req.days_until_due %}{% endif %}{% endwith %}
+      {% icon "chevron-right" %}
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% elif q|length < 2 %}
+  <p class="muted">Type at least two characters.</p>
+  {% else %}
+  <div class="card empty">{% icon "search" %}No active system matches “{{ q }}”. Check the permit number on the tank lid or the homeowner's paperwork.</div>
+  {% endif %}
+{% endif %}
+
+<div data-outbox-list class="is-hidden card">
+  <div class="card-head"><h2>Waiting to send</h2><button class="btn small" type="button" data-outbox-flush>Send now</button></div>
+  <ul class="req-list" data-outbox-items></ul>
+</div>
+
+<h2 class="mt">Your recent reports</h2>
+{% if returned %}<div class="callout warn">{% icon "alert" %} {{ returned }} report{{ returned|pluralize }} returned by the county. Open {{ returned|pluralize:"it,them" }} to see why.</div>{% endif %}
+{% if recent %}
+<ul class="result-list">
+  {% for visit in recent %}
+  <li><a class="result" href="{% url 'provider:report_detail' visit.pk %}">
+    <span class="grow"><strong>{{ visit.system.property.street_address }}</strong><span class="muted small">{{ visit.visit_date|date:"M j" }} · {{ visit.services_label }}</span></span>
+    {% if visit.status == "accepted" %}<span class="badge ok">{% icon "check" %}Accepted</span>{% elif visit.status == "rejected" %}<span class="badge warn">Returned</span>{% else %}<span class="badge info">Sent</span>{% endif %}
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Reports you submit show up here.</p>
+{% endif %}
+<p class="center small"><a href="{% url 'password_change' %}">Change password</a></p>
+{% endblock %}

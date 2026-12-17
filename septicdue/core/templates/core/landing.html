@@ -1,0 +1,28 @@
+{% extends "layouts/public.html" %}
+{% load static septicdue %}
+{% block title %}{{ jurisdiction.program_name }}{% endblock %}
+{% block content %}
+<section class="landing-hero">
+  <div>
+    <h1>Keep your septic system healthy — and on schedule.</h1>
+    <p class="lead">{{ jurisdiction.full_name }} tracks inspections, pump-outs and lab samples for advanced septic systems, and reminds owners before anything is due.</p>
+    <div class="actions">
+      <a class="btn primary" href="{% url 'homeowner_lookup' %}">{% icon "search" %}Check my system</a>
+      <a class="btn" href="{% url 'login' %}">Staff &amp; provider sign in</a>
+    </div>
+  </div>
+  <div class="card">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Your schedule is set by your permit.</strong> <span class="muted">Advanced systems need regular inspections, sampling and pumping.</span></li>
+      <li><strong>We remind you first.</strong> <span class="muted">Opt in to a plain-language text a month and a week before anything is due.</span></li>
+      <li><strong>Any licensed provider does the work.</strong> <span class="muted">They report it from their phone — you don't need to send us anything.</span></li>
+    </ol>
+  </div>
+</section>
+<section class="grid grid-3">
+  <div class="feature"><span class="icon-wrap">{% icon "calendar" %}</span><div><strong>One timeline per property</strong><p class="muted small">Permit, design, installation and every service visit in one place.</p></div></div>
+  <div class="feature"><span class="icon-wrap">{% icon "phone" %}</span><div><strong>Reports from the field</strong><p class="muted small">Providers submit visits with photos and lab values checked against the permit.</p></div></div>
+  <div class="feature"><span class="icon-wrap">{% icon "mail" %}</span><div><strong>Letters that write themselves</strong><p class="muted small">Overdue systems rise up a queue that prints ready-to-mail notices.</p></div></div>
+</section>
+{% endblock %}

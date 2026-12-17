@@ -1,0 +1,28 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Letter batch {{ batch.pk }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><a href="{% url 'compliance:batch_list' %}">Letters</a></div><h1>Batch {{ batch.pk }} · {{ letters|length }} letter{{ letters|length|pluralize }}</h1>
+  <div class="muted small">Written {{ batch.created_at|date:"M j, Y g:i a" }}{% if batch.created_by %} by {{ batch.created_by.display_name }}{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn primary" href="{% url 'compliance:batch_pdf' batch.pk %}" target="_blank" rel="noopener">{% icon "printer" %}Open printable PDF</a>
+    <a class="btn" href="{% url 'compliance:batch_pdf' batch.pk %}?download=1">{% icon "download" %}Download</a>
+    {% if batch.mailed_on %}<span class="badge ok">{% icon "check" %}Mailed {{ batch.mailed_on|date:"M j" }}</span>{% else %}
+    <form method="post" action="{% url 'compliance:batch_mailed' batch.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "mail" %}Mark as mailed</button></form>{% endif %}
+  </div>
+</div>
+<p class="muted small">Letters are laid out for #10 window envelopes, one per page, each with a QR code to the owner's schedule page.</p>
+<div class="grid grid-2">
+  {% for letter in letters %}
+  <article class="card">
+    <div class="card-head"><h2>{{ letter.recipient_name }}</h2><span class="badge {{ letter.stage }}">{{ letter.get_stage_display }}</span></div>
+    <div class="muted small">{{ letter.recipient_address|linebreaksbr }}</div>
+    <p class="small"><a href="{{ letter.system.get_absolute_url }}">{{ letter.system.property.street_address }}</a> · <span class="mono">{{ letter.system.permit_number }}</span></p>
+    <strong>{{ letter.heading }}</strong>
+    <div class="letter-preview">{{ letter.body }}</div>
+    <p class="small"><a href="{% url 'compliance:letter_pdf' letter.pk %}" target="_blank" rel="noopener">Open this letter as PDF</a></p>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

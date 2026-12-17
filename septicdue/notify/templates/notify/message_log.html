@@ -1,0 +1,42 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Texts and email{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Homeowner reminders</div><h1>Texts and email</h1></div></div>
+<form class="toolbar" method="get">
+  <select name="channel" aria-label="Channel"><option value="">All channels</option><option value="sms" {% if channel == "sms" %}selected{% endif %}>Text messages</option><option value="email" {% if channel == "email" %}selected{% endif %}>Email</option></select>
+  <select name="status" aria-label="Status"><option value="">Any status</option><option value="sent" {% if status == "sent" %}selected{% endif %}>Sent</option><option value="failed" {% if status == "failed" %}selected{% endif %}>Failed</option></select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<div class="grid grid-main">
+  <div class="card flush">
+    {% if page.object_list %}
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Sent</th><th>To</th><th>Message</th><th class="right">Status</th></tr></thead>
+      <tbody>
+      {% for m in page %}
+      <tr>
+        <td class="nowrap">{{ m.created_at|date:"M j, g:i a" }}<div class="muted small">{% if m.channel == "sms" %}{% icon "phone" %} Text{% else %}{% icon "mail" %} Email{% endif %}</div></td>
+        <td>{{ m.owner.name|default:m.to }}{% if m.system %}<div class="small"><a href="{{ m.system.get_absolute_url }}">{{ m.system.property.street_address }}</a></div>{% endif %}</td>
+        <td class="small">{{ m.body|truncatechars:160 }}{% if m.error %}<div class="error">{{ m.error }}</div>{% endif %}</td>
+        <td class="right">{% if m.status == "sent" %}<span class="badge ok">{% icon "check" %}Sent</span>{% else %}<span class="badge alert">{% icon "alert" %}Failed</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% include "includes/pagination.html" %}
+    {% else %}
+    <div class="empty">{% icon "message" %}No messages yet. Reminders go out when <span class="mono">send_reminders</span> runs each day.</div>
+    {% endif %}
+  </div>
+  <aside class="card">
+    <h2>Replies</h2>
+    <p class="small muted">Owners can reply STOP to opt out, START to opt back in, or HELP.</p>
+    {% if inbound %}
+    <ul class="req-list">{% for msg in inbound %}<li><span class="icon-wrap">{% icon "message" %}</span><div><strong>{{ msg.body|truncatechars:40 }}</strong><div class="muted small">{{ msg.from_number }} · {{ msg.received_at|date:"M j" }}</div></div><span class="badge {% if msg.action == 'opt_out' %}warn{% else %}outline{% endif %}">{{ msg.get_action_display }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="small muted">No replies yet.</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

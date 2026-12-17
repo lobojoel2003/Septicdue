@@ -1,0 +1,36 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Import parcels{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Setup</div><h1>Import county parcel data</h1></div></div>
+<div class="grid grid-main">
+  <section class="card">
+    <p class="muted">Upload the assessor's parcel table (CSV) or a GIS export (GeoJSON in WGS 84). Properties are matched by parcel ID: new parcels are added, existing ones updated, and owner changes create a new owner record.</p>
+    {% if form.non_field_errors %}<div class="callout alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "includes/field.html" with field=form.file %}
+      {% include "includes/field.html" with field=form.file_format %}
+      {% include "includes/field.html" with field=form.mapping %}
+      {% include "includes/check.html" with field=form.dry_run %}
+      <button class="btn primary" type="submit">{% icon "upload" %}Import</button>
+    </form>
+    {% if result %}
+    <div class="callout {% if result.errors %}warn{% else %}ok{% endif %} mt">
+      <strong>{% if result.dry_run %}Preview — nothing was saved.{% else %}Import finished.{% endif %}</strong>
+      {{ result.created }} new · {{ result.updated }} updated · {{ result.skipped }} skipped
+    </div>
+    {% if result.errors or result.warnings %}<ul class="small">{% for e in result.warnings %}<li>{{ e }}</li>{% endfor %}{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+  </section>
+  <aside class="card">
+    <h2>Recent imports</h2>
+    {% if runs %}
+    <ul class="req-list">{% for run in runs %}<li><span class="icon-wrap">{% icon "file" %}</span><div><strong>{{ run.filename }}</strong><div class="muted small">{{ run.created_at|date:"M j, g:i a" }} · {{ run.created }} new · {{ run.updated }} updated{% if run.dry_run %} · preview{% endif %}</div></div><span></span></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">None yet.</p>{% endif %}
+    <h3 class="mt">Command line</h3>
+    <p class="small muted">For large files or a nightly sync:</p>
+    <p class="mono small">python -m septicdue import_parcels parcels.csv --map parcel_id=MAP_PAR_ID</p>
+  </aside>
+</div>
+{% endblock %}

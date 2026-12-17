@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static septicdue %}
+{% block body_class %}public{% endblock %}
+{% block body %}
+<div class="public">
+  <header class="public-head">
+    <a class="brand" href="{% url 'home' %}">
+      <img src="{% static 'septicdue/img/logo.svg' %}" alt="" width="36" height="36">
+      <span><strong>{{ jurisdiction.name }}</strong><small>{{ jurisdiction.program_name }}</small></span>
+    </a>
+    {% block head_action %}{% if not user.is_authenticated %}<a class="btn small" href="{% url 'login' %}">Sign in</a>{% endif %}{% endblock %}
+  </header>
+  <main class="public-main" id="content">
+    {% include "includes/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="public-foot">
+    {{ jurisdiction.full_name }}{% if jurisdiction.phone %} · {{ jurisdiction.phone }}{% endif %}<br>
+    Runs on <a href="https://github.com/lobojoel2003/Septicdue">Septicdue</a>, open source under the AGPL · {{ build.label }}
+  </footer>
+</div>
+{% endblock %}

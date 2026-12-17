@@ -1,0 +1,70 @@
+{% extends "layouts/public.html" %}
+{% load septicdue %}
+{% block title %}Septic schedule for {{ system.property.street_address }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<div class="status-page">
+  {% if not system.is_active %}
+  <section class="card status-big">
+    <div class="kicker">{{ system.property.street_address }}</div>
+    <p class="plain">This septic system is no longer active in our program, so nothing is due. If that's not right, call {{ jurisdiction.phone|default:"the health department" }}.</p>
+  </section>
+  {% elif next_req %}
+  {% with stage=next_req.days|stage_of %}
+  <section class="card status-big {{ stage }}">
+    <div class="kicker">{{ system.property.street_address }}{% if system.property.city %}, {{ system.property.city }}{% endif %}</div>
+    {% if next_req.days < 0 %}
+      <p class="plain">Your septic system is <strong>overdue</strong> for {{ next_req.phrase }}. It was due</p>
+    {% elif stage == "due_soon" %}
+      <p class="plain">Your septic system is due for {{ next_req.phrase }} by</p>
+    {% else %}
+      <p class="plain">You're all set. Your next {{ next_req.get_kind_display|lower }} is due by</p>
+    {% endif %}
+    <div class="date">{{ next_req.next_due_on|date:"F j" }}</div>
+    <div>{% due_badge next_req.days %}</div>
+  </section>
+  {% endwith %}
+  {% endif %}
+
+  {% if system.is_active %}
+  <section class="card">
+    <h2>What to do</h2>
+    <ol class="steps">
+      <li>Call any licensed septic service provider and ask for the work listed below.</li>
+      <li>Your provider reports the visit to {{ jurisdiction.name }} directly. You don't need to send anything.</li>
+      <li>Once their report is in, this page updates with your next date.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Your maintenance schedule</h2>
+    <ul class="req-list">
+      {% for req in upcoming %}
+      <li>
+        <span class="icon-wrap">{% icon req.kind|kind_icon %}</span>
+        <div><strong>{{ req.get_kind_display }}</strong><div class="muted small">Every {{ req.interval_months }} months{% if req.last_done_on %} · last done {{ req.last_done_on|date:"F j, Y" }}{% endif %}</div></div>
+        <div class="right"><div class="num">{{ req.next_due_on|date:"M j, Y" }}</div>{% due_badge req.days %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if recent %}
+  <section class="card">
+    <h2>Recent service</h2>
+    <ul class="req-list">
+      {% for visit in recent %}
+      <li>
+        <span class="icon-wrap">{% if visit.pumped %}{% icon "truck" %}{% elif visit.sampled %}{% icon "flask" %}{% else %}{% icon "eye" %}{% endif %}</span>
+        <div><strong>{{ visit.services_label }}</strong><div class="muted small">{{ visit.provider.name }}</div></div>
+        <div class="muted small num">{{ visit.visit_date|date:"M j, Y" }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <p class="center small muted">Permit {{ system.permit_number }} · {{ system.system_type.name }}<br>Questions? {% if jurisdiction.phone %}Call {{ jurisdiction.phone }}{% endif %}{% if jurisdiction.phone and jurisdiction.email %} or email {% endif %}{% if jurisdiction.email %}<a href="mailto:{{ jurisdiction.email }}">{{ jurisdiction.email }}</a>{% endif %}.</p>
+</div>
+{% endblock %}

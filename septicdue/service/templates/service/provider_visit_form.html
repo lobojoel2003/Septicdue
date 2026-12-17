@@ -1,0 +1,75 @@
+{% extends "layouts/provider.html" %}
+{% load static septicdue %}
+{% block title %}Visit · {{ system.property.street_address }}{% endblock %}
+{% block head %}{{ block.super }}<script src="{% static 'septicdue/js/visit-form.js' %}" defer></script>{% endblock %}
+{% block content %}
+<p><a href="{% url 'provider:home' %}">{% icon "arrow-left" %} Find another system</a></p>
+<div class="card">
+  <h1>{{ system.property.street_address }}</h1>
+  <div class="muted small">{{ system.property.city }} · Permit {{ system.permit_number }} · {{ system.system_type.name }}</div>
+  {% if requirements %}
+  <div class="tags mt">{% for req in requirements %}<span class="badge {{ req.days_until_due|stage_of }}">{% icon req.kind|kind_icon %}{{ req.get_kind_display }} {{ req.next_due_on|date:"M j" }}</span>{% endfor %}</div>
+  {% endif %}
+</div>
+
+<form method="post" enctype="multipart/form-data" class="stack" data-visit-form novalidate
+      data-system-label="{{ system.property.street_address }}">
+  {% csrf_token %}
+  <input type="hidden" name="client_ref" value="" data-client-ref>
+  <div class="callout alert{% if not form.errors %} is-hidden{% endif %}" role="alert" data-form-errors>
+    {% if form.non_field_errors %}{{ form.non_field_errors|join:" " }}{% else %}Please fix the highlighted fields.{% endif %}
+  </div>
+
+  <fieldset class="card">
+    <legend>What did you do?</legend>
+    <div class="service-picks">
+      <label class="service-pick">{{ form.inspected }}<span>{% icon "eye" %}Inspection</span></label>
+      <label class="service-pick">{{ form.sampled }}<span>{% icon "flask" %}Sampling</span></label>
+      <label class="service-pick">{{ form.pumped }}<span>{% icon "truck" %}Pump-out</span></label>
+    </div>
+    {% for e in form.sampled.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    <div class="field-row mt">
+      {% include "includes/field.html" with field=form.visit_date %}
+      <div data-show-when="pumped">{% include "includes/field.html" with field=form.gallons_pumped %}</div>
+    </div>
+  </fieldset>
+
+  <fieldset class="card">
+    <legend>Condition</legend>
+    <div class="radio-cards">{{ form.condition }}</div>
+    <div class="mt">{% include "includes/field.html" with field=form.findings %}</div>
+  </fieldset>
+
+  {% if form.lab_fields %}
+  <fieldset class="card" data-show-when="sampled">
+    <legend>Lab results</legend>
+    <p class="small muted">Each value is checked against this permit's limits as you type.</p>
+    {% for field in form.lab_fields %}
+    <div class="lab-row" data-lab-row>
+      <label for="{{ field.id_for_label }}">{{ field.label }}<span class="limit">{{ field.help_text }}</span></label>
+      {{ field }}
+      <div class="check" aria-live="polite" data-lab-check></div>
+      {% for e in field.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="mt">{% include "includes/field.html" with field=form.lab_name %}</div>
+  </fieldset>
+  {% endif %}
+
+  <fieldset class="card">
+    <legend>Photos</legend>
+    <div class="photo-drop">
+      {% icon "camera" %}
+      <div><strong>Take or add photos</strong></div>
+      <div class="small muted">{{ form.photos.help_text }}</div>
+      {{ form.photos }}
+    </div>
+    {% for e in form.photos.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    <div class="photo-previews" data-photo-previews></div>
+  </fieldset>
+
+  <div class="sticky-submit">
+    <button class="btn primary big" type="submit" data-submit>{% icon "check" %}Submit report</button>
+  </div>
+</form>
+{% endblock %}

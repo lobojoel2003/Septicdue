@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static septicdue %}
+{% block body_class %}provider{% endblock %}
+{% block head %}<script src="{% static 'septicdue/js/outbox.js' %}" defer></script>{% endblock %}
+{% block body %}
+<header class="appbar">
+  <a class="brand" href="{% url 'provider:home' %}">
+    <img src="{% static 'septicdue/img/logo.svg' %}" alt="" width="30" height="30">
+    <span><strong>Septicdue</strong><small>{{ user.provider.name }}</small></span>
+  </a>
+  <span class="spacer"></span>
+  <button type="button" class="outbox-pill" data-outbox-pill aria-live="polite">{% icon "cloud-off" %}<span data-outbox-count>0</span> waiting</button>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linklike small" type="submit">Sign out</button></form>
+</header>
+<div class="offline-bar" role="status">You're offline. Reports are saved on this phone and sent when you reconnect.</div>
+<main class="phone" id="content">
+  {% include "includes/messages.html" %}
+  {% block content %}{% endblock %}
+  <p class="center muted small">{{ build.label }}</p>
+</main>
+{% endblock %}

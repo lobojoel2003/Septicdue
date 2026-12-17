@@ -1,0 +1,54 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Register a system{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{% url 'registry:system_list' %}">Systems</a></div><h1>Register a septic system</h1></div></div>
+<form method="post" class="grid grid-main">
+  {% csrf_token %}
+  <div class="card">
+    {% if form.non_field_errors %}<div class="callout alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <fieldset>
+      <legend>Property</legend>
+      <p class="muted small">Enter the parcel ID. If the parcel is already in the registry, the address fields can stay empty.</p>
+      {% include "includes/field.html" with field=form.parcel_id %}
+      {% include "includes/field.html" with field=form.street_address %}
+      <div class="field-row">
+        {% include "includes/field.html" with field=form.city %}
+        {% include "includes/field.html" with field=form.state %}
+        {% include "includes/field.html" with field=form.postal_code %}
+      </div>
+      {% include "includes/field.html" with field=form.owner_name %}
+    </fieldset>
+    <fieldset>
+      <legend>Permit and system</legend>
+      <div class="field-row">
+        {% include "includes/field.html" with field=form.permit_number %}
+        {% include "includes/field.html" with field=form.system_type %}
+      </div>
+      <div class="field-row">
+        {% include "includes/field.html" with field=form.permit_issued_on %}
+        {% include "includes/field.html" with field=form.design_approved_on %}
+        {% include "includes/field.html" with field=form.installed_on %}
+      </div>
+      <div class="field-row">
+        {% include "includes/field.html" with field=form.designer %}
+        {% include "includes/field.html" with field=form.installer %}
+      </div>
+      <div class="field-row">
+        {% include "includes/field.html" with field=form.design_flow_gpd %}
+        {% include "includes/field.html" with field=form.tank_capacity_gallons %}
+      </div>
+      {% include "includes/field.html" with field=form.notes %}
+    </fieldset>
+    <button class="btn primary" type="submit">Register system</button>
+  </div>
+  <aside class="card">
+    <h2>What happens next</h2>
+    <ol class="steps small">
+      <li>The system type's maintenance schedule and permit limits are copied onto this permit. You can change them afterwards.</li>
+      <li>The first due dates run from the installation date (or the permit date).</li>
+      <li>Providers can find the system by permit number or address and start reporting visits.</li>
+    </ol>
+  </aside>
+</form>
+{% endblock %}

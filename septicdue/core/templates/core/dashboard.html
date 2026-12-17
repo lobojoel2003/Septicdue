@@ -1,0 +1,141 @@
+{% extends "layouts/county.html" %}
+{% load septicdue humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ jurisdiction.full_name }}</div>
+    <h1>Septic program at a glance</h1>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'registry:system_create' %}">{% icon "plus" %}Register a system</a>
+    <a class="btn primary" href="{% url 'compliance:queue' %}">{% icon "queue" %}Open the queue</a>
+  </div>
+</div>
+
+<section class="kpis" aria-label="Key numbers">
+  <a class="kpi" href="{% url 'registry:system_list' %}">
+    <span class="label">{% icon "home" %}Active systems</span>
+    <div class="value">{{ active_systems|intcomma }}</div>
+    <span class="sub">in the registry</span>
+  </a>
+  <a class="kpi alert" href="{% url 'compliance:queue' %}?stage=overdue_all">
+    <span class="label">{% icon "alert" %}Overdue</span>
+    <div class="value">{{ overdue_count }}</div>
+    <span class="sub">{{ escalated_count }} seriously overdue</span>
+  </a>
+  <a class="kpi warn" href="{% url 'compliance:queue' %}?stage=due_soon">
+    <span class="label">{% icon "calendar" %}Due in {{ due_soon_days }} days</span>
+    <div class="value">{{ due_soon_count }}</div>
+    <span class="sub">reminders go out automatically</span>
+  </a>
+  <a class="kpi" href="{% url 'service:report_list' %}">
+    <span class="label">{% icon "clipboard" %}Awaiting review</span>
+    <div class="value">{{ awaiting_review }}</div>
+    <span class="sub">{{ reports_this_month }} reports this month</span>
+  </a>
+  <a class="kpi{% if exceedances_90 %} alert{% endif %}" href="{% url 'service:report_list' %}?status=&amp;flagged=1">
+    <span class="label">{% icon "flask" %}Lab exceedances</span>
+    <div class="value">{{ exceedances_90 }}</div>
+    <span class="sub">last 90 days · {{ failing_90 }} failing systems</span>
+  </a>
+</section>
+
+<div class="grid grid-main">
+  <div class="stack">
+    <section class="card flush">
+      <div class="card-head">
+        <h2>Most overdue</h2>
+        <a class="small" href="{% url 'compliance:queue' %}">Whole queue →</a>
+      </div>
+      {% if top_overdue %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th class="severity"><span class="sr-only">Severity</span></th><th>System</th><th>Owner</th><th>What's due</th><th class="right">Status</th></tr></thead>
+          <tbody>
+          {% for item in top_overdue %}
+            <tr>
+              <td class="severity"><span class="{{ item.stage }}"></span></td>
+              <td><a class="row-link" href="{{ item.system.get_absolute_url }}">{{ item.system.property.street_address }}</a><div class="muted small">{{ item.system.permit_number }} · {{ item.system.property.city }}</div></td>
+              <td>{{ item.owner.name|default:"—" }}</td>
+              <td><div class="tags">{% for req in item.requirements %}<span class="badge outline">{% icon req.kind|kind_icon %}{{ req.get_kind_display }}</span>{% endfor %}</div></td>
+              <td class="right">{% due_badge item.days_until %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">{% icon "check" %}Nothing overdue. Every active system is on schedule.</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Provider reports per month</h2>
+        <span class="muted small">{{ chart_total|intcomma }} in the last 12 months</span>
+      </div>
+      <div class="chart-box" data-chart>
+        <svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Column chart of provider reports per month for the last 12 months">
+          <line class="grid-line" x1="0" x2="{{ chart.width }}" y1="{{ chart.peak_y }}" y2="{{ chart.peak_y }}"></line>
+          <text x="0" y="{{ chart.peak_y|add:-5 }}">{{ chart.peak }} reports</text>
+          {% for bar in chart.bars %}
+          <g class="bar-group" tabindex="0" data-tip="{{ bar.month|date:'F Y' }}: {{ bar.total }} report{{ bar.total|pluralize }}{% if bar.flagged %}, {{ bar.flagged }} with lab exceedances{% endif %}" data-x="{{ bar.cx }}" data-y="{{ bar.top }}">
+            <rect class="hit" x="{{ bar.hit_x }}" y="0" width="{{ bar.hit_w }}" height="{{ chart.baseline }}"></rect>
+            {% if bar.path %}<path class="bar" d="{{ bar.path }}"></path>{% endif %}
+            <text x="{{ bar.cx }}" y="{{ chart.label_y }}" text-anchor="middle">{{ bar.month|date:"M" }}</text>
+          </g>
+          {% endfor %}
+          <line class="axis" x1="0" x2="{{ chart.width }}" y1="{{ chart.baseline }}" y2="{{ chart.baseline }}"></line>
+        </svg>
+      </div>
+      <details class="table-view">
+        <summary>Show as a table</summary>
+        <table class="data">
+          <thead><tr><th>Month</th><th class="right">Reports</th><th class="right">With exceedances</th></tr></thead>
+          <tbody>{% for row in chart_rows %}<tr><td>{{ row.month|date:"F Y" }}</td><td class="right num">{{ row.total }}</td><td class="right num">{{ row.flagged }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card flush">
+      <div class="card-head">
+        <h2>Latest reports</h2>
+        <a class="small" href="{% url 'service:report_list' %}?status=">All →</a>
+      </div>
+      {% if recent_reports %}
+      <ul class="req-list" aria-label="Latest provider reports">
+        {% for visit in recent_reports %}
+        <li>
+          <span class="icon-wrap">{% if visit.pumped %}{% icon "truck" %}{% elif visit.sampled %}{% icon "flask" %}{% else %}{% icon "eye" %}{% endif %}</span>
+          <div><a class="row-link" href="{{ visit.get_absolute_url }}">{{ visit.system.property.street_address }}</a><div class="muted small">{{ visit.services_label }} · {{ visit.provider.name }} · {{ visit.visit_date|date:"M j" }}</div></div>
+          <div>{% if visit.has_exceedance %}<span class="badge alert">{% icon "alert" %}Exceedance</span>{% elif visit.status == "submitted" %}<span class="badge info">New</span>{% elif visit.status == "rejected" %}<span class="badge warn">Returned</span>{% else %}<span class="badge ok">{% icon "check" %}OK</span>{% endif %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">{% icon "clipboard" %}No reports yet.</div>
+      {% endif %}
+    </section>
+
+    <section class="card flush">
+      <div class="card-head"><h2>Coming due</h2><a class="small" href="{% url 'compliance:queue' %}?stage=due_soon">All →</a></div>
+      {% if upcoming %}
+      <ul class="req-list">
+        {% for item in upcoming %}
+        <li>
+          <span class="icon-wrap">{% icon "calendar" %}</span>
+          <div><a class="row-link" href="{{ item.system.get_absolute_url }}">{{ item.system.property.street_address }}</a><div class="muted small">{% for req in item.requirements %}{{ req.get_kind_display }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></div>
+          {% due_badge item.days_until %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">Nothing due in the next {{ due_soon_days }} days.</div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

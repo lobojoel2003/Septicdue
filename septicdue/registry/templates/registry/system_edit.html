@@ -1,0 +1,56 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Edit {{ system.permit_number }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow"><a href="{{ system.get_absolute_url }}">{{ system.property.street_address }}</a></div><h1>Edit permit {{ system.permit_number }}</h1></div></div>
+<form method="post">
+  {% csrf_token %}
+  <div class="grid grid-2">
+    <section class="card">
+      <h2>System</h2>
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+    </section>
+    <div class="stack">
+      <section class="card">
+        <h2>Owner</h2>
+        {% for field in owner_form %}{% if field.name == "sms_opt_in" %}{% include "includes/check.html" %}{% else %}{% include "includes/field.html" %}{% endif %}{% endfor %}
+      </section>
+      <section class="card">
+        <h2>Maintenance schedule</h2>
+        {{ requirements.management_form }}
+        {% if requirements.non_form_errors %}<div class="callout alert">{{ requirements.non_form_errors|join:" " }}</div>{% endif %}
+        <table class="data">
+          <thead><tr><th>Service</th><th>Every (months)</th><th>Count from</th><th>Remove</th></tr></thead>
+          <tbody>
+          {% for f in requirements %}
+            <tr>{% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+              <td>{{ f.kind }}{{ f.kind.errors }}</td><td>{{ f.interval_months }}{{ f.interval_months.errors }}</td><td>{{ f.starts_on }}{{ f.starts_on.errors }}</td><td>{{ f.DELETE }}</td>
+            </tr>
+            {% if f.non_field_errors %}<tr><td colspan="4" class="errorlist">{{ f.non_field_errors|join:" " }}</td></tr>{% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+        <p class="small muted">Use the empty row to add a service. Due dates recalculate when you save.</p>
+      </section>
+      <section class="card">
+        <h2>Permit limits</h2>
+        {{ limits.management_form }}
+        <table class="data">
+          <thead><tr><th>Parameter</th><th>Minimum</th><th>Maximum</th><th>Remove</th></tr></thead>
+          <tbody>
+          {% for f in limits %}
+            <tr>{% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+              <td>{{ f.parameter }}{{ f.parameter.errors }}</td><td>{{ f.min_value }}</td><td>{{ f.max_value }}</td><td>{{ f.DELETE }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" type="submit">Save changes</button>
+    <a class="btn" href="{{ system.get_absolute_url }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

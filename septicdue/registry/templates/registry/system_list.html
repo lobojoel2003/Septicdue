@@ -1,0 +1,55 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Systems{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Registry</div><h1>Septic systems</h1></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'imports:parcels' %}">{% icon "upload" %}Import parcels</a>
+    <a class="btn primary" href="{% url 'registry:system_create' %}">{% icon "plus" %}Register a system</a>
+  </div>
+</div>
+<form class="toolbar" method="get" role="search">
+  <div class="searchbox">{% icon "search" %}<input type="search" name="q" value="{{ q }}" placeholder="Permit, parcel, address or owner" aria-label="Search systems"></div>
+  <select name="stage" aria-label="Schedule">
+    <option value="">Any schedule</option>
+    <option value="overdue" {% if stage == "overdue" %}selected{% endif %}>Overdue</option>
+    <option value="due_soon" {% if stage == "due_soon" %}selected{% endif %}>Due soon</option>
+    <option value="current" {% if stage == "current" %}selected{% endif %}>Current</option>
+  </select>
+  <select name="type" aria-label="System type">
+    <option value="">All types</option>
+    {% for t in system_types %}<option value="{{ t.pk }}" {% if type_id == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+  </select>
+  <select name="status" aria-label="Status">
+    <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+    <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+    <option value="all" {% if status == "all" %}selected{% endif %}>All</option>
+  </select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<div class="card flush">
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Address</th><th>Permit</th><th>Owner</th><th>Type</th><th>Next due</th><th class="right">Status</th></tr></thead>
+      <tbody>
+      {% for system in page %}
+      <tr>
+        <td><a class="row-link" href="{{ system.get_absolute_url }}">{{ system.property.street_address }}</a><div class="muted small">{{ system.property.city }} · Parcel {{ system.property.parcel_id }}</div></td>
+        <td class="mono nowrap">{{ system.permit_number }}</td>
+        <td>{{ system.property.owner.name|default:"—" }}</td>
+        <td>{{ system.system_type.name }}</td>
+        <td class="nowrap num">{{ system.next_due|date:"M j, Y"|default:"—" }}</td>
+        <td class="right">{% if system.status == "inactive" %}<span class="badge outline">Inactive</span>{% else %}{% due_badge system.days_until %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "includes/pagination.html" %}
+  {% else %}
+  <div class="empty">{% icon "search" %}No systems match. <a href="{% url 'registry:system_create' %}">Register one</a> or <a href="{% url 'imports:parcels' %}">import parcels</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

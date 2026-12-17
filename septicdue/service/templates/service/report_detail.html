@@ -1,0 +1,42 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}{{ visit.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><a href="{% url 'service:report_list' %}">Provider reports</a> / <span class="mono">{{ visit.reference }}</span></div>
+  <h1>{{ visit.services_label }} at {{ visit.system.property.street_address }}</h1></div>
+  <div class="actions">
+    {% if visit.status == "submitted" %}<span class="badge info">Awaiting review</span>{% elif visit.status == "accepted" %}<span class="badge ok">{% icon "check" %}Accepted</span>{% else %}<span class="badge warn">Returned to provider</span>{% endif %}
+    <a class="btn small" href="{{ visit.system.get_absolute_url }}">Open timeline</a>
+  </div>
+</div>
+<div class="grid grid-main">
+  <section class="card">
+    {% if visit.has_exceedance %}<div class="callout alert">{% icon "alert" %} One or more lab results are outside this permit's limits.</div>{% endif %}
+    {% include "service/_visit_body.html" %}
+  </section>
+  <aside class="stack">
+    <section class="card">
+      <h2>Review</h2>
+      {% if visit.reviewed_at %}<p class="small muted">{{ visit.get_status_display }} by {{ visit.reviewed_by.display_name|default:"staff" }} on {{ visit.reviewed_at|date:"M j, Y" }}.</p>{% if visit.review_note %}<p class="callout">{{ visit.review_note }}</p>{% endif %}{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        {% include "includes/field.html" with field=form.note %}
+        <div class="actions">
+          <button class="btn primary" type="submit" name="decision" value="accept">{% icon "check" %}Accept</button>
+          <button class="btn danger" type="submit" name="decision" value="reject">Return to provider</button>
+        </div>
+        <p class="small muted">Returned reports stop counting toward the schedule until the provider resubmits.</p>
+      </form>
+    </section>
+    <section class="card">
+      <h2>System</h2>
+      <dl class="facts">
+        <dt>Permit</dt><dd class="mono">{{ visit.system.permit_number }}</dd>
+        <dt>Type</dt><dd>{{ visit.system.system_type.name }}</dd>
+        <dt>Owner</dt><dd>{{ visit.system.property.owner.name|default:"—" }}</dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}

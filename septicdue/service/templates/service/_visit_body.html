@@ -1,0 +1,32 @@
+{% load septicdue %}
+<dl class="facts">
+  <dt>Visit date</dt><dd>{{ visit.visit_date|date:"l, F j, Y" }}</dd>
+  <dt>Services</dt><dd><div class="tags">{% if visit.inspected %}<span class="badge outline">{% icon "eye" %}Inspection</span>{% endif %}{% if visit.sampled %}<span class="badge outline">{% icon "flask" %}Sampling</span>{% endif %}{% if visit.pumped %}<span class="badge outline">{% icon "truck" %}Pump-out{% if visit.gallons_pumped %} · {{ visit.gallons_pumped }} gal{% endif %}</span>{% endif %}</div></dd>
+  <dt>Condition</dt><dd>{% if visit.condition == "ok" %}<span class="badge ok">{% icon "check" %}{{ visit.get_condition_display }}</span>{% elif visit.condition == "attention" %}<span class="badge warn">{% icon "alert" %}{{ visit.get_condition_display }}</span>{% else %}<span class="badge alert">{% icon "alert" %}{{ visit.get_condition_display }}</span>{% endif %}</dd>
+  <dt>Provider</dt><dd>{{ visit.provider.name }} · license {{ visit.provider.license_number }}</dd>
+  {% if visit.submitted_by %}<dt>Submitted by</dt><dd>{{ visit.submitted_by.display_name }} · {{ visit.submitted_at|date:"M j, Y g:i a" }}</dd>{% endif %}
+  {% if visit.lab_name %}<dt>Laboratory</dt><dd>{{ visit.lab_name }}</dd>{% endif %}
+</dl>
+{% if visit.findings %}<h3 class="mt">Findings</h3><p>{{ visit.findings|linebreaksbr }}</p>{% endif %}
+{% with results=visit.results.all %}{% if results %}
+<h3>Lab results</h3>
+<div class="table-wrap">
+<table class="data">
+  <thead><tr><th>Parameter</th><th class="right">Result</th><th>Permit limit</th><th>Check</th></tr></thead>
+  <tbody>
+  {% for r in results %}
+  <tr>
+    <td>{{ r.parameter.name }}</td>
+    <td class="right num"><strong>{{ r.value|floatformat:"-3" }}</strong> {{ r.parameter.unit }}</td>
+    <td class="num">{{ r.limit_label }}</td>
+    <td>{% if r.outcome == "high" %}<span class="badge alert">{% icon "alert" %}Above limit</span>{% elif r.outcome == "low" %}<span class="badge alert">{% icon "alert" %}Below limit</span>{% else %}<span class="badge ok">{% icon "check" %}Within limit</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}{% endwith %}
+{% with photos=visit.photos.all %}{% if photos %}
+<h3>Photos</h3>
+<div class="photo-grid">{% for photo in photos %}<a href="{{ photo.get_absolute_url }}" target="_blank" rel="noopener"><img src="{{ photo.get_absolute_url }}" alt="Site photo {{ forloop.counter }}" loading="lazy"></a>{% endfor %}</div>
+{% endif %}{% endwith %}

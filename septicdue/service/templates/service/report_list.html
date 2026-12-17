@@ -1,0 +1,49 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Provider reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Submitted from the field</div><h1>Provider reports</h1></div>
+  {% if awaiting %}<div class="actions"><span class="badge info">{{ awaiting }} awaiting review</span></div>{% endif %}
+</div>
+<form class="toolbar" method="get">
+  <select name="status" aria-label="Status">
+    <option value="" {% if not status %}selected{% endif %}>Any status</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="provider" aria-label="Provider">
+    <option value="">All providers</option>
+    {% for p in providers %}<option value="{{ p.pk }}" {% if provider_id == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>
+  <label class="check-field small"><input type="checkbox" name="flagged" value="1" {% if flagged %}checked{% endif %}> Exceedances or problems only</label>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<div class="card flush">
+  {% if page.object_list %}
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Report</th><th>System</th><th>Services</th><th>Provider</th><th>Flags</th><th class="right">Status</th></tr></thead>
+    <tbody>
+    {% for visit in page %}
+    <tr>
+      <td><a class="row-link mono" href="{{ visit.get_absolute_url }}">{{ visit.reference }}</a><div class="muted small">{{ visit.visit_date|date:"M j, Y" }}</div></td>
+      <td><a href="{{ visit.system.get_absolute_url }}">{{ visit.system.property.street_address }}</a><div class="muted small mono">{{ visit.system.permit_number }}</div></td>
+      <td>{{ visit.services_label }}{% if visit.photo_count %}<div class="muted small">{% icon "camera" %} {{ visit.photo_count }}</div>{% endif %}</td>
+      <td>{{ visit.provider.name }}</td>
+      <td><div class="tags">{% if visit.has_exceedance %}<span class="badge alert">{% icon "alert" %}Exceedance</span>{% endif %}{% if visit.condition == "attention" %}<span class="badge warn">Needs attention</span>{% elif visit.condition == "failing" %}<span class="badge alert">Failing</span>{% endif %}</div></td>
+      <td class="right">
+        {% if visit.status == "submitted" %}
+        <form method="post" action="{% url 'service:report_accept' visit.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small" type="submit">{% icon "check" %}Accept</button></form>
+        {% elif visit.status == "accepted" %}<span class="badge ok">Accepted</span>{% else %}<span class="badge warn">Returned</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "includes/pagination.html" %}
+  {% else %}
+  <div class="empty">{% icon "check" %}No reports here. You're caught up.</div>
+  {% endif %}
+</div>
+{% endblock %}

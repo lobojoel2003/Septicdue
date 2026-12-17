@@ -1,0 +1,12 @@
+{% extends "layouts/provider.html" %}
+{% load septicdue %}
+{% block title %}{{ visit.reference }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'provider:home' %}">{% icon "arrow-left" %} Back</a></p>
+<h1>{{ visit.system.property.street_address }}</h1>
+<p class="muted"><span class="mono">{{ visit.reference }}</span> · {% if visit.status == "accepted" %}<span class="badge ok">Accepted</span>{% elif visit.status == "rejected" %}<span class="badge warn">Returned</span>{% else %}<span class="badge info">Awaiting county review</span>{% endif %}</p>
+{% if visit.status == "rejected" %}
+<div class="callout warn"><strong>The county returned this report.</strong>{% if visit.review_note %}<br>{{ visit.review_note }}{% endif %}<br><a href="{% url 'provider:visit_new' visit.system_id %}">Submit a corrected report</a></div>
+{% endif %}
+<div class="card">{% include "service/_visit_body.html" %}</div>
+{% endblock %}

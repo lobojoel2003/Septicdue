@@ -1,0 +1,13 @@
+{% extends "layouts/provider.html" %}
+{% load septicdue %}
+{% block title %}Report sent{% endblock %}
+{% block content %}
+<div class="center">
+  <div class="done-mark">{% icon "check" %}</div>
+  <h1>Report sent</h1>
+  <p class="muted">{{ visit.services_label }} at {{ visit.system.property.street_address }} · <span class="mono">{{ visit.reference }}</span></p>
+</div>
+{% if visit.has_exceedance %}<div class="callout alert">{% icon "alert" %} Some lab results are outside the permit limits. The county has been flagged and may follow up.</div>{% endif %}
+<div class="card">{% include "service/_visit_body.html" %}</div>
+<div class="sticky-submit"><a class="btn primary big" href="{% url 'provider:home' %}">{% icon "plus" %}Report another visit</a></div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "layouts/public.html" %}
+{% load septicdue %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}public clear-cache{% endblock %}
+{% block head_action %}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="card">
+    <h1>Sign in</h1>
+    <p class="muted">For county staff and licensed service providers.</p>
+    {% if form.non_field_errors %}<div class="callout alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field"><label for="id_username">Username</label>{{ form.username }}</div>
+      <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
+      <button class="btn primary big" type="submit">Sign in</button>
+    </form>
+  </div>
+  <p class="center small muted">Homeowner? <a href="{% url 'homeowner_lookup' %}">Look up your system's schedule</a> — no account needed.</p>
+</div>
+{% endblock %}

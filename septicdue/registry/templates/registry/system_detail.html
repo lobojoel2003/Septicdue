@@ -1,0 +1,132 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}{{ system.property.street_address }}{% endblock %}
+{% block content %}
+{% with stage=next_days|stage_of %}
+<section class="hero {{ stage }}" aria-label="System summary">
+  <div>
+    <div class="muted small"><a href="{% url 'registry:system_list' %}">Systems</a> / {{ system.permit_number }}</div>
+    <div class="address">{{ system.property.street_address }}</div>
+    <div class="meta">
+      <span>{% icon "pin" %}{{ system.property.city }}{% if system.property.state %}, {{ system.property.state }}{% endif %} {{ system.property.postal_code }}</span>
+      <span>{% icon "permit" %}Permit {{ system.permit_number }}</span>
+      <span>{% icon "tool" %}{{ system.system_type.name }}</span>
+      <span>{% icon "user" %}{{ system.property.owner.name|default:"No owner on file" }}</span>
+      {% if not system.is_active %}<span class="badge outline">Inactive</span>{% endif %}
+    </div>
+    <div class="actions">
+      <a class="btn small" href="{% url 'registry:system_edit' system.pk %}">Edit system</a>
+      <a class="btn small" href="{{ homeowner_url }}" target="_blank" rel="noopener">{% icon "link" %}Homeowner page</a>
+    </div>
+  </div>
+  {% if next_req and system.is_active %}
+  <div class="due-big {{ stage }}">
+    <div class="what">Next: {{ next_req.get_kind_display }}</div>
+    <div class="date">{{ next_req.next_due_on|date:"M j" }}<span class="year">, {{ next_req.next_due_on|date:"Y" }}</span></div>
+    {% due_badge next_days %}
+  </div>
+  {% endif %}
+</section>
+{% endwith %}
+
+<div class="grid grid-main">
+  <section class="card">
+    <div class="card-head"><h2>Timeline</h2><span class="muted small">{{ timeline|length }} events</span></div>
+    <ol class="timeline">
+      {% for req in requirements %}{% if forloop.first and system.is_active %}
+      <li class="next">
+        <span class="dot">{% icon "calendar" %}</span>
+        <div class="when">{{ req.next_due_on|date:"M j, Y" }} · {{ req.next_due_on|days_until|days_phrase }}</div>
+        <div class="title">{{ req.get_kind_display }} due</div>
+        <div class="detail">Every {{ req.interval_months }} months{% if req.last_done_on %} · last done {{ req.last_done_on|date:"M j, Y" }}{% endif %}</div>
+      </li>
+      {% endif %}{% endfor %}
+      {% for event in timeline %}
+      <li class="{{ event.tone }}">
+        <span class="dot">{% if event.kind == "visit" %}{% if event.visit.pumped %}{% icon "truck" %}{% elif event.visit.sampled %}{% icon "flask" %}{% else %}{% icon "eye" %}{% endif %}{% else %}{% icon event.kind|event_icon %}{% endif %}</span>
+        <div class="when">{{ event.on|date:"M j, Y" }}</div>
+        <div class="title">{% if event.url %}<a href="{{ event.url }}">{{ event.title }}</a>{% else %}{{ event.title }}{% endif %}
+          {% if event.visit %}{% if event.visit.status == "submitted" %}<span class="badge info">Awaiting review</span>{% elif event.visit.status == "rejected" %}<span class="badge warn">Returned</span>{% endif %}
+          {% if event.visit.condition == "attention" %}<span class="badge warn">Needs attention</span>{% elif event.visit.condition == "failing" %}<span class="badge alert">{% icon "alert" %}Failing</span>{% endif %}{% endif %}
+        </div>
+        <div class="detail">{{ event.detail|truncatechars:220 }}</div>
+        {% if event.visit %}
+          {% if event.visit.findings %}<div class="detail">“{{ event.visit.findings|truncatechars:180 }}”</div>{% endif %}
+          {% with results=event.visit.results.all %}{% if results %}
+          <div class="results">{% for r in results %}<span class="badge {% if r.is_exceedance %}alert{% else %}ok{% endif %}" title="Limit {{ r.limit_label }}">{% if r.is_exceedance %}{% icon "alert" %}{% else %}{% icon "check" %}{% endif %}{{ r.parameter.name }} {{ r.value|floatformat:"-1" }} {{ r.parameter.unit }}</span>{% endfor %}</div>
+          {% endif %}{% endwith %}
+          {% with photos=event.visit.photos.all %}{% if photos %}
+          <div class="thumbs">{% for photo in photos|slice:":4" %}<a href="{{ photo.get_absolute_url }}"><img src="{{ photo.get_absolute_url }}" alt="Photo from {{ event.on|date:'M j, Y' }} visit" loading="lazy" width="64" height="64"></a>{% endfor %}</div>
+          {% endif %}{% endwith %}
+        {% endif %}
+      </li>
+      {% empty %}
+      <li><div class="detail">No history yet.</div></li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Schedule</h2>
+      <ul class="req-list">
+        {% for req in requirements %}
+        <li>
+          <span class="icon-wrap">{% icon req.kind|kind_icon %}</span>
+          <div><strong>{{ req.get_kind_display }}</strong><div class="muted small">Every {{ req.interval_months }} months · last {{ req.last_done_on|date:"M j, Y"|default:"never" }}</div></div>
+          <div class="right">{% if system.is_active %}{% due_badge req.days_until_due %}{% endif %}<div class="muted small num">{{ req.next_due_on|date:"M j, Y" }}</div></div>
+        </li>
+        {% empty %}
+        <li><span class="muted">No maintenance requirements. <a href="{% url 'registry:system_edit' system.pk %}">Add one</a>.</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Permit limits</h2>
+      {% if system.limits.all %}
+      <dl class="facts">{% for limit in system.limits.all %}<dt>{{ limit.parameter.name }}</dt><dd class="num">{{ limit.describe }}</dd>{% endfor %}</dl>
+      {% else %}<p class="muted small">No lab limits on this permit.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Details</h2>
+      <dl class="facts">
+        <dt>Parcel</dt><dd>{{ system.property.parcel_id }}</dd>
+        <dt>Permit issued</dt><dd>{{ system.permit_issued_on|date:"M j, Y"|default:"—" }}</dd>
+        <dt>Design approved</dt><dd>{{ system.design_approved_on|date:"M j, Y"|default:"—" }}{% if system.designer %} · {{ system.designer }}{% endif %}</dd>
+        <dt>Installed</dt><dd>{{ system.installed_on|date:"M j, Y"|default:"—" }}{% if system.installer %} · {{ system.installer }}{% endif %}</dd>
+        <dt>Design flow</dt><dd>{% if system.design_flow_gpd %}{{ system.design_flow_gpd }} gal/day{% else %}—{% endif %}</dd>
+        <dt>Tank</dt><dd>{% if system.tank_capacity_gallons %}{{ system.tank_capacity_gallons }} gal{% else %}—{% endif %}</dd>
+        {% with owner=system.property.owner %}{% if owner %}
+        <dt>Mailing</dt><dd>{{ owner.mailing_lines|join:", "|default:"—" }}</dd>
+        <dt>Contact</dt><dd>{{ owner.phone|default:"" }}{% if owner.phone and owner.email %} · {% endif %}{{ owner.email|default:"" }}{% if not owner.phone and not owner.email %}—{% endif %}</dd>
+        <dt>Texts</dt><dd>{% if owner.can_text %}<span class="badge ok">{% icon "check" %}Opted in</span>{% else %}<span class="badge outline">Not opted in</span>{% endif %}</dd>
+        {% endif %}{% endwith %}
+      </dl>
+      {% if system.notes %}<p class="small muted">{{ system.notes|linebreaksbr }}</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Homeowner link</h2>
+      <p class="small muted">Printed on letters as a QR code. Anyone with the link sees the schedule, not the owner's contact details.</p>
+      <div class="copy-row"><input type="text" readonly value="{{ homeowner_url }}" aria-label="Homeowner link" data-copy-source><button class="btn small" type="button" data-copy>Copy</button></div>
+    </section>
+
+    <section class="card">
+      <h2>Documents</h2>
+      {% if documents %}
+      <ul class="req-list">{% for doc in documents %}<li><span class="icon-wrap">{% icon "file" %}</span><div><a href="{% url 'registry:document' doc.pk %}">{{ doc.title }}</a><div class="muted small">{{ doc.get_kind_display }}{% if doc.dated_on %} · {{ doc.dated_on|date:"M j, Y" }}{% endif %}</div></div><span></span></li>{% endfor %}</ul>
+      {% else %}<p class="muted small">Permit and design files you upload appear here and on the timeline.</p>{% endif %}
+      <details>
+        <summary class="small">Upload a document</summary>
+        <form method="post" action="{% url 'registry:document_upload' system.pk %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          {% for field in document_form %}{% include "includes/field.html" %}{% endfor %}
+          <button class="btn primary" type="submit">{% icon "upload" %}Upload</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}

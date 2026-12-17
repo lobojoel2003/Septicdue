@@ -1,0 +1,7 @@
+{% load septicdue %}{% if messages %}
+<ul class="flash" role="status">
+  {% for message in messages %}
+  <li class="{{ message.tags }}">{% if message.tags == "success" %}{% icon "check" %}{% elif message.tags == "error" or message.tags == "warning" %}{% icon "alert" %}{% endif %}{{ message }}</li>
+  {% endfor %}
+</ul>
+{% endif %}

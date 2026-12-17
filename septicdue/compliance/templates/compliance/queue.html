@@ -1,0 +1,72 @@
+{% extends "layouts/county.html" %}
+{% load septicdue %}
+{% block title %}Overdue queue{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Worst first · due within {{ due_soon_days }} days or overdue</div><h1>Overdue queue</h1></div>
+  <div class="actions">
+    <a class="btn" href="?{{ querystring }}{% if querystring %}&amp;{% endif %}format=csv">{% icon "download" %}CSV</a>
+    <a class="btn" href="{% url 'compliance:batch_list' %}">{% icon "mail" %}Past letters</a>
+  </div>
+</div>
+{% if missing_templates %}<div class="callout warn">{% icon "alert" %} No active letter template for: {{ missing_templates|join:", " }}. <a href="{% url 'admin:compliance_lettertemplate_changelist' %}">Add one</a> to write those letters.</div>{% endif %}
+<form class="toolbar" method="get">
+  <div class="searchbox">{% icon "search" %}<input type="search" name="q" value="{{ q }}" placeholder="Permit, parcel, address or owner" aria-label="Search the queue"></div>
+  <select name="stage" aria-label="Stage">
+    <option value="">All stages</option>
+    <option value="overdue_all" {% if stage == "overdue_all" %}selected{% endif %}>All overdue</option>
+    {% for value, label in stages %}<option value="{{ value }}" {% if stage == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="kind" aria-label="Service">
+    <option value="">Any service</option>
+    {% for value, label in kinds %}<option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="type" aria-label="System type">
+    <option value="">All types</option>
+    {% for t in system_types %}<option value="{{ t.pk }}" {% if type_id == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+
+<form method="post" action="{% url 'compliance:write_letters' %}" data-queue-form>
+  {% csrf_token %}
+  <input type="hidden" name="stage" value="{{ stage }}"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="type" value="{{ type_id }}"><input type="hidden" name="q" value="{{ q }}">
+  <div class="card flush">
+    <div class="card-head">
+      <h2>{{ items_total }} system{{ items_total|pluralize }}</h2>
+      <div class="actions">
+        <span class="muted small" data-selected-count>{{ ready_count }} ready for a letter</span>
+        <button class="btn primary small" type="submit" {% if not ready_count %}disabled{% endif %} data-write-button>{% icon "printer" %}<span data-write-label>Write {{ ready_count }} letter{{ ready_count|pluralize }}</span></button>
+      </div>
+    </div>
+    {% if page.object_list %}
+    <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th class="severity"><span class="sr-only">Severity</span></th>
+        <th><input type="checkbox" data-select-all aria-label="Select all on this page"></th>
+        <th>System</th><th>Owner</th><th>What's due</th><th>Last letter</th><th class="right">Status</th>
+      </tr></thead>
+      <tbody>
+      {% for item in page %}
+      <tr>
+        <td class="severity"><span class="{{ item.stage }}"></span></td>
+        <td><input type="checkbox" name="system" value="{{ item.system.pk }}" aria-label="Select {{ item.system.property.street_address }}" {% if not item.can_mail %}disabled title="No mailing address on file"{% endif %} data-row-check></td>
+        <td><a class="row-link" href="{{ item.system.get_absolute_url }}">{{ item.system.property.street_address }}</a><div class="muted small"><span class="mono">{{ item.system.permit_number }}</span> · {{ item.system.system_type.name }}</div></td>
+        <td>{{ item.owner.name|default:"—" }}{% if not item.can_mail %}<div class="small"><span class="badge warn">No mailing address</span></div>{% elif item.owner.can_text %}<div class="muted small">{% icon "phone" %} Texts on</div>{% endif %}</td>
+        <td><div class="tags">{% for req in item.requirements %}<span class="badge outline" title="Due {{ req.next_due_on|date:'M j, Y' }}">{% icon req.kind|kind_icon %}{{ req.get_kind_display }} · {{ req.next_due_on|date:"M j" }}</span>{% endfor %}</div></td>
+        <td class="small">{% if item.last_letter %}{{ item.last_letter.created_at|date:"M j" }} · {{ item.last_letter.get_stage_display }}{% if not item.letter_due %}<div class="muted">cooling off</div>{% endif %}{% else %}<span class="muted">None</span>{% endif %}</td>
+        <td class="right">{% due_badge item.days_until %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% include "includes/pagination.html" %}
+    {% else %}
+    <div class="empty">{% icon "check" %}The queue is empty. Every active system is on schedule.</div>
+    {% endif %}
+  </div>
+  <p class="small muted">With nothing ticked, the button writes a letter for every system that needs one: first notices for new overdue systems, a stronger letter when a system moves to a worse stage, and nothing for systems written to recently.</p>
+</form>
+{% endblock %}
