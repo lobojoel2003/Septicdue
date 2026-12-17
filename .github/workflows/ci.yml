@@ -84,7 +84,6 @@ jobs:
     name: Production settings
     runs-on: ubuntu-latest
     env:
-      SEPTICDUE_SECRET_KEY: ci-only-${{ github.run_id }}-${{ github.run_attempt }}-not-a-real-secret-key
       SEPTICDUE_ALLOWED_HOSTS: septic.example.gov
       SEPTICDUE_HSTS_INCLUDE_SUBDOMAINS: "1"
       SEPTICDUE_HSTS_PRELOAD: "1"
@@ -96,6 +95,11 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install .
+      - name: Generate a throwaway secret key
+        run: |
+          key="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          echo "::add-mask::$key"
+          echo "SEPTICDUE_SECRET_KEY=$key" >> "$GITHUB_ENV"
       - name: Django deploy checklist
         run: python -m septicdue check --deploy --fail-level WARNING
       - name: Collect static files
