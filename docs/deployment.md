@@ -7,8 +7,14 @@ server with Python 3.12+.
 ## With Docker Compose (single server)
 
 1. Install Docker and the Compose plugin.
-2. Download `docker-compose.yml` and `.env.example` from the
-   [latest release](https://github.com/lobojoel2003/Septicdue/releases/latest).
+2. Download the Compose file and the settings template for the version you
+   want (here 1.0.0):
+
+   ```bash
+   curl -fLO https://raw.githubusercontent.com/lobojoel2003/Septicdue/v1.0.0/docker-compose.yml
+   curl -fLO https://raw.githubusercontent.com/lobojoel2003/Septicdue/v1.0.0/.env.example
+   ```
+
 3. `cp .env.example .env` and set at least:
 
    ```dotenv

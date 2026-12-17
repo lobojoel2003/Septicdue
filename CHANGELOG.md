@@ -8,6 +8,10 @@ app footer and at `/version.json`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Releases attach `.env.example` alongside `docker-compose.yml`.
+
 ## [1.0.0] - 2026-12-17
 
 The first release: everything a county needs to run an advanced septic

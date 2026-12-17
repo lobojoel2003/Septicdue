@@ -174,9 +174,11 @@ jobs:
           cp docker-compose.yml .env.example dist/
           flags=""
           [ "$PRERELEASE" = "true" ] && flags="--prerelease"
+          # dist/* skips dotfiles, so list .env.example explicitly.
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "Septicdue ${VERSION}" --notes-file notes.md
-            gh release upload "$TAG" dist/* --clobber
+            gh release upload "$TAG" dist/* dist/.env.example --clobber
           else
-            gh release create "$TAG" dist/* --title "Septicdue ${VERSION}" --notes-file notes.md --verify-tag $flags
+            gh release create "$TAG" dist/* dist/.env.example --title "Septicdue ${VERSION}" \
+              --notes-file notes.md --verify-tag $flags
           fi
